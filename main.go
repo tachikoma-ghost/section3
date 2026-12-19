@@ -967,13 +967,13 @@ func runDaemon() {
 	supervisorMu.Lock()
 	supervisor = NewSupervisor()
 	if err := supervisor.LoadConfig(); err != nil {
-		log.Fatalf("section3: failed to load config: %v", err)
+		startupFatalf("section3: failed to load config: %v", err)
 	}
 	supervisorMu.Unlock()
 
 	ln, err := serveSocket()
 	if err != nil {
-		log.Fatalf("section3: %v", err)
+		startupFatalf("section3: %v", err)
 	}
 
 	log.Printf("section3: starting, pid %d", os.Getpid())
@@ -1003,6 +1003,16 @@ func runDaemon() {
 			}
 		}
 	}
+}
+
+// startupFatalf ends a daemon that cannot start. The log file alone is not
+// enough: run as a container entrypoint or a systemd unit, nobody reads it, and
+// the exit looks silent.
+func startupFatalf(format string, args ...any) {
+	msg := fmt.Sprintf(format, args...)
+	log.Print(msg)
+	fmt.Fprintln(os.Stderr, msg)
+	os.Exit(1)
 }
 
 func stopAndClose(ln net.Listener) {
